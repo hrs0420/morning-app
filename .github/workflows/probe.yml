@@ -5,5 +5,12 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - run: |
-          curl -sS -o v.json https://www.jma.go.jp/bosai/jmatile/data/wdist/VPFD/400010.json
-          node -e 'const j=require("./v.json");console.log(Object.keys(j));const p=j.pointTimeSeries;console.log(JSON.stringify({...p,timeDefines:p.timeDefines.map(t=>t.dateTime.slice(5,16))}))'
+          for f in news_bursts aiplus mobile pcuser news_technology news_science news_space business news_lifestyle smartjapan; do
+            code=$(curl -s -o f.xml -w '%{http_code}' --max-time 15 https://rss.itmedia.co.jp/rss/2.0/$f.xml)
+            echo "== $f $code"
+            [ "$code" = 200 ] && grep -o '<title>[^<]*</title>' f.xml | sed 's/<[^>]*>//g' | head -16
+          done
+          for f in sports entertainment science world; do
+            code=$(curl -s -o f.xml -w '%{http_code}' --max-time 15 https://news.yahoo.co.jp/rss/topics/$f.xml)
+            echo "== yahoo $f $code"; grep -o '<title>[^<]*</title>' f.xml | sed 's/<[^>]*>//g' | head -12
+          done
