@@ -4,16 +4,19 @@
 
 ## しくみ
 
-- `scripts/update-data.mjs` が天気とニュースを取得して `data.json` を作ります。
-- GitHub Actions（`.github/workflows/update.yml`）が30分ごとにこれを実行し、GitHub Pages に公開します。
-- `index.html` は `data.json` を読み込んで表示します。読み込めないときはサンプルデータを表示します。
+- 天気：`index.html` がページを開くたびに気象庁から直接取得します（`jma.js`）。開いたままでも10分ごと、スマホでアプリに戻ったときにも読み直します。
+  - いまの気温・今日の最低気温：アメダスの観測値（10分ごと）
+  - 天気の文章・降水確率・最高気温：府県天気予報（5時・11時・17時発表）
+  - 時間ごとの気温と天気：地域時系列予報（3時間ごと）。過ぎた時間はアメダスの観測値
+- ニュース：`scripts/update-data.mjs` が公式RSSから選んで `data.json` を作ります。GitHub Actions（`.github/workflows/update.yml`）が30分ごとに実行し、GitHub Pages に公開します。
+- 気象庁に直接つながらないときは `data.json` に保存した天気、それもなければサンプルを表示します。
 
 ## データの出典
 
-- 天気：[気象庁ホームページ](https://www.jma.go.jp/)の天気予報を加工して表示しています（加工の責任は本ページにあります）。時間ごとの気温は [Open-Meteo.com](https://open-meteo.com/)（気象庁モデル、CC BY 4.0）。
-- ニュース：ITmedia NEWS、ITmedia ビジネスオンライン、Yahoo!ニュースの公式RSS。見出しと要約だけを表示し、全文は元の記事へのリンクで読みます。
+- 天気：[気象庁ホームページ](https://www.jma.go.jp/)のアメダス観測値と天気予報を加工して表示しています（加工の責任は本ページにあります）。
+- ニュース：ITmedia（NEWS、AI＋、Mobile、PC USER、ビジネスオンライン）と Yahoo!ニュースの公式RSS。見出しと要約だけを表示し、全文は元の記事へのリンクで読みます。
 
-## 地域やニュースの取得元を変える
+## 変えたいとき
 
-- 地域：`scripts/update-data.mjs` の `REGIONS` と、`index.html` の `REGIONS` に同じ `id` で追加します。
-- ニュース：`scripts/update-data.mjs` の `FEEDS` に RSS の URL とカテゴリ（`tech` / `biz` / `ent`）を追加します。
+- ニュースの選び方：`news-rules.js` に、取得元・見たくない話題の言葉・興味のある分野の言葉がまとまっています。
+- 地域：`jma.js` の `REGIONS` に追加します（府県予報区コード、一次細分区域コード、アメダス地点番号）。
