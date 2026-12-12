@@ -200,6 +200,15 @@ async function main() {
   };
   await writeFile(OUT, JSON.stringify(data, null, 1) + '\n');
   console.log(`天気 ${Object.keys(weather).length}地域 / ニュース ${news.length}件`);
+  // 確認用の要約（Actionsのログに出ます）
+  for (const r of REGIONS) {
+    const w = weather[r.id];
+    if (w) console.log(`  ${r.name}: ${w.text ?? w.condition} 最高${w.high} 最低${w.low} 降水${w.pop}% 現在${w.current?.temp}° 気象庁${w.jmaReportAt ?? 'なし'} 時間別 ${w.hourly.map(h => `${h.hour}時${h.temp}°/${h.pop ?? '-'}%`).join(' ')}`);
+  }
+  for (const c of ['tech', 'biz', 'ent']) {
+    news.filter(n => n.category === c).slice(0, 3).forEach(n =>
+      console.log(`  [${c}] ${n.publishedAt} ${n.source} ${n.title} ｜要約${n.summary ? n.summary.length + '字' : 'なし'}`));
+  }
   if (errors.length) console.warn('取得できなかったもの:\n' + errors.join('\n'));
   if (!Object.keys(weather).length && !news.length) process.exit(1);
 }
