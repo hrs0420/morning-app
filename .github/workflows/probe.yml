@@ -5,22 +5,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - run: |
-          set -x
-          for u in https://www.jma.go.jp/bosai/amedas/data/latest_time.txt https://www.jma.go.jp/bosai/forecast/data/forecast/400000.json https://www.jma.go.jp/bosai/amedas/const/amedastable.json; do
-            curl -sS -D - -o /dev/null -H 'Origin: https://hrs0420.github.io' "$u" | grep -iE 'HTTP/|access-control|cache-control|age:|last-modified'
+          for c in 400010 130010 270000 230010 040010 016010 471010; do
+            echo "== $c"; curl -sS -o v.json -w '%{http_code}\n' -H 'Origin: https://hrs0420.github.io' -D h.txt "https://www.jma.go.jp/bosai/jmatile/data/wdist/VPFD/$c.json"; grep -i access-control h.txt | head -1
+            node -e 'try{const j=require("./v.json");console.log(JSON.stringify(j).slice(0,1800))}catch(e){console.log("not json", require("fs").readFileSync("v.json","utf8").slice(0,200))}'
           done
-          LT=$(curl -sS https://www.jma.go.jp/bosai/amedas/data/latest_time.txt); echo "latest=$LT"
-          TS=$(date -u -d "$LT" +%Y%m%d%H%M00 2>/dev/null || true)
-          TSJ=$(TZ=Asia/Tokyo date -d "$LT" +%Y%m%d%H%M00); echo "tsj=$TSJ"
-          curl -sS -D - -o map.json -H 'Origin: https://hrs0420.github.io' "https://www.jma.go.jp/bosai/amedas/data/map/${TSJ}.json" | grep -iE 'HTTP/|access-control'
-          curl -sS -o table.json https://www.jma.go.jp/bosai/amedas/const/amedastable.json
-          node -e '
-            const t=require("./table.json"), m=require("./map.json");
-            for (const id of ["82182","44132","62078","51106","34392","14163","91197"]) console.log(id, t[id]?.kjName, t[id]?.type, JSON.stringify(m[id]?.temp), JSON.stringify(m[id]?.maxTemp??null));
-            for (const n of ["福岡","東京","大阪","名古屋","仙台","札幌","那覇"]) console.log(n, Object.entries(t).filter(([k,v])=>v.kjName===n).map(([k,v])=>k+":"+v.type).join(","));
-          '
-          D=$(TZ=Asia/Tokyo date +%Y%m%d); H=$(TZ=Asia/Tokyo date -d "$LT" +%H); B=$(printf %02d $(( 10#$H / 3 * 3 )))
-          curl -sS -D - -o pt.json -H 'Origin: https://hrs0420.github.io' "https://www.jma.go.jp/bosai/amedas/data/point/82182/${D}_${B}.json" | grep -iE 'HTTP/|access-control'
-          node -e 'const p=require("./pt.json"); const k=Object.keys(p); console.log(k.length, k[0], k.at(-1), JSON.stringify(p[k.at(-1)]))'
-          curl -sS https://www.jma.go.jp/bosai/forecast/data/forecast/400000.json | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{const j=JSON.parse(s);const r=j[0];console.log(r.reportDatetime);r.timeSeries.forEach((ts,i)=>console.log(i,ts.timeDefines.join(" "),JSON.stringify(ts.areas.map(a=>({n:a.area.name,...Object.fromEntries(Object.entries(a).filter(([k])=>k!=="area"&&k!=="waves"&&k!=="winds"))})))))})'
-          curl -sS -D - -o /dev/null -H 'Origin: https://hrs0420.github.io' 'https://api.open-meteo.com/v1/jma?latitude=33.59&longitude=130.4&current=temperature_2m' | grep -iE 'HTTP/|access-control'
+          curl -sS https://www.jma.go.jp/bosai/forecast/data/forecast/400000.json | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{const j=JSON.parse(s);const r=j[1];console.log(r.reportDatetime);r.timeSeries.forEach((ts,i)=>console.log(i,ts.timeDefines.join(" "),JSON.stringify(ts.areas)))})'
