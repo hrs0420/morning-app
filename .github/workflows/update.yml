@@ -1,0 +1,53 @@
+name: 天気とニュースを更新して公開
+
+on:
+  schedule:
+    - cron: '5,35 * * * *'   # 30分ごと（GitHubの混雑で数分〜十数分遅れることがあります）
+  workflow_dispatch:          # 手動実行（Actions タブの「Run workflow」）
+  push:
+    branches: [main]
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: 天気とニュースを取得
+        run: node scripts/update-data.mjs
+
+      - name: 1日1回だけ記録を残す（定期実行が60日で止まるのを防ぐ）
+        run: |
+          TZ=Asia/Tokyo date +%F > last-run-date.txt
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add last-run-date.txt
+          git diff --cached --quiet || (git commit -m "毎日の実行記録" && git push)
+
+      - name: 公開するファイルをまとめる
+        run: |
+          mkdir _site
+          cp index.html data.json _site/
+
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+      - id: deploy
+        uses: actions/deploy-pages@v4

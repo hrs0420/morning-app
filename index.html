@@ -1,0 +1,518 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>あさイチ天気とニュース</title>
+<meta name="claude:search" content="朝いちばんに開いて、今日の天気と主要ニュースを1分で確認するためのパステルカラーのWebアプリ。地域を切り替えて、現在の天気、最高・最低気温、降水確率、時間帯別の気温、服装と持ち物のひとことアドバイスを見られる。ニュースはカテゴリのタブで絞り込み、カードをタップすると全文が開く。朝のダッシュボード、天気予報とニュースのまとめアプリ。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#fff6ef;--sky:#dff1ff;--mint:#d9f5e8;--peach:#ffe2d3;--lav:#ebe4ff;--lemon:#fff3c4;--card:#ffffff;--ink:#2c2a38;--sub:#6b6779;--line:#f0e4dc;--accent:#ff7d5c;--accent-ink:#c2462a}
+:root[data-theme=light],:root[data-theme=dark]{color-scheme:light}
+*{box-sizing:border-box;min-width:0}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Zen Maru Gothic","Hiragino Maru Gothic ProN","Yu Gothic",system-ui,sans-serif;overflow-x:clip}
+button,select{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.wrap{max-width:1240px;margin:0 auto;padding-inline:max(16px,4vw,env(safe-area-inset-left,0px))}
+
+/* ヘッダー */
+.top{background:linear-gradient(180deg,#ffd9c9 0%,#ffe9dc 60%,var(--bg) 100%);padding-block:20px 8px}
+.top .wrap{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px 20px}
+.date{margin:0;font-size:15px;font-weight:500;color:var(--sub)}
+.date b{color:var(--ink);font-size:18px}
+h1{margin:2px 0 0;font-size:clamp(28px,5.5vw,44px);line-height:1.1;font-weight:900;letter-spacing:.02em}
+.region{display:flex;align-items:center;gap:8px;background:#fff;border-radius:999px;padding:4px 6px 4px 16px;box-shadow:0 2px 10px rgba(214,120,90,.15)}
+.region label{font-size:14px;color:var(--sub)}
+.region select{appearance:none;border:0;background:var(--peach) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23c2462a' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E") no-repeat right 14px center;border-radius:999px;min-height:44px;padding:0 38px 0 16px;font-size:16px;font-weight:700;cursor:pointer}
+
+/* レイアウト */
+main.wrap{display:grid;gap:20px;padding-block:12px 28px}
+@media(min-width:960px){main.wrap{grid-template-columns:minmax(0,5fr) minmax(0,7fr);align-items:start}.weather{position:sticky;top:16px}}
+h2{margin:0;font-size:20px;font-weight:700}
+.card{background:var(--card);border-radius:24px;box-shadow:0 4px 20px rgba(120,90,140,.08)}
+
+/* 天気 */
+.weather{padding:0;overflow:hidden}
+.now{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:8px 16px;padding:20px 20px 12px;background:linear-gradient(160deg,var(--sky) 0%,#eef8ff 55%,#fff 100%)}
+.now svg.big{width:clamp(104px,26vw,140px);height:auto;display:block}
+.temp{font-size:clamp(52px,12vw,72px);font-weight:900;line-height:1}
+.temp small{font-size:.4em;font-weight:700;vertical-align:top;margin-left:2px}
+.cond{margin:4px 0 0;font-size:18px;font-weight:700}
+.stats{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:6px}
+.stat{background:rgba(255,255,255,.75);border-radius:16px;padding:8px 10px;text-align:center}
+.stat span{display:block;font-size:13px;color:var(--sub)}
+.stat b{font-size:22px;font-weight:900}
+.hi b{color:#e0643f}.lo b{color:#3f86d6}.pop b{color:#4a6fd0}
+.sect-h{display:flex;justify-content:space-between;align-items:baseline;padding:14px 20px 6px}
+.sect-h h3{margin:0;font-size:15px;font-weight:700}
+.sect-h span{font-size:13px;color:var(--sub)}
+.hours{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(64px,1fr);gap:8px;overflow-x:auto;scroll-snap-type:x mandatory;padding:4px 20px 14px;scrollbar-width:none}
+.hours::-webkit-scrollbar{display:none}
+.hr{scroll-snap-align:start;text-align:center;background:#f7f3ff;border-radius:18px;padding:8px 4px 10px}
+.hr.on{background:var(--lemon);box-shadow:inset 0 0 0 2px #ffd666}
+.hr p{margin:0;font-size:13px;color:var(--sub)}
+.hr svg{width:38px;height:38px;display:block;margin:2px auto}
+.hr b{display:block;font-size:18px;font-weight:900}
+.hr i{font-style:normal;font-size:13px;color:#4a6fd0}
+.tip{margin:0 20px 20px;background:var(--mint);border-radius:18px;padding:14px 16px}
+.tip p{margin:0;font-weight:700;font-size:16px;line-height:1.55}
+.tip ul{list-style:none;display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 0;padding:0}
+.tip li{background:#fff;border-radius:999px;padding:3px 12px;font-size:14px;font-weight:500;color:#1f7a52}
+
+/* ニュース */
+.news-h{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}
+.tabs{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding:2px}
+.tabs::-webkit-scrollbar{display:none}
+.tabs button{flex:none;border:0;min-height:44px;padding:0 16px;border-radius:999px;background:#fff;font-size:15px;font-weight:700;cursor:pointer;box-shadow:0 1px 6px rgba(120,90,140,.08)}
+.tabs button[aria-selected=true]{background:var(--accent);color:#fff}
+.list{display:grid;gap:12px}
+@media(min-width:640px){.list{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.item{display:flex;flex-direction:column;gap:6px;text-align:left;border:0;padding:16px 18px;cursor:pointer;transition:transform .15s,box-shadow .15s}
+.item:hover{transform:translateY(-2px);box-shadow:0 8px 24px rgba(120,90,140,.14)}
+.meta{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:13px;color:var(--sub)}
+.badge{display:inline-block;border-radius:999px;padding:2px 10px;font-size:13px;font-weight:700}
+.b-tech{background:var(--lav);color:#5b3fb8}.b-biz{background:var(--mint);color:#1f7a52}.b-ent{background:var(--peach);color:#b5531c}
+.item h4{margin:0;font-size:17px;line-height:1.45;font-weight:700;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.item p{margin:0;font-size:15px;line-height:1.6;color:#4a4757;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.note{margin:14px 2px 0;font-size:13px;color:var(--sub)}
+.from{font-size:13px;color:var(--sub)}
+.by{margin:2px 0 0;font-size:13px;color:var(--sub)}
+.go{display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border-radius:999px;background:var(--lav);color:#4a33a0;font-weight:700;text-decoration:none}
+footer p{margin:0 0 4px}
+
+/* モーダル */
+dialog{border:0;padding:0;border-radius:24px;width:min(640px,calc(100% - 24px));max-height:calc(100% - 32px);background:#fff;color:var(--ink);box-shadow:0 20px 60px rgba(60,40,80,.25)}
+dialog::backdrop{background:rgba(60,45,70,.35)}
+.m-in{padding:22px 22px 18px;overflow:auto}
+dialog h2{font-size:22px;line-height:1.4;margin:10px 0 6px}
+.src{font-size:13px;color:var(--sub);margin:0 0 12px}
+.body p{margin:0 0 12px;font-size:16px;line-height:1.85}
+.m-foot{display:flex;justify-content:space-between;gap:8px;padding:12px 22px 18px;border-top:1px solid var(--line)}
+.m-foot button{border:0;min-height:44px;padding:0 18px;border-radius:999px;background:#f4eff9;font-weight:700;cursor:pointer}
+.m-foot .close{background:var(--accent);color:#fff}
+.m-foot button:disabled{opacity:.4;cursor:default}
+
+footer{padding-block:0 28px;font-size:13px;color:var(--sub)}
+.err{background:var(--lemon);border-radius:14px;padding:8px 12px;font-size:14px;margin:0 20px 12px}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<!-- 天気アイコン用のグラデーション -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <radialGradient id="gSun" cx="40%" cy="35%" r="70%"><stop offset="0" stop-color="#fff2a8"/><stop offset="1" stop-color="#ffb347"/></radialGradient>
+    <linearGradient id="gCloud" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#dfe3f3"/></linearGradient>
+    <linearGradient id="gGrey" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#eceef8"/><stop offset="1" stop-color="#c3c8de"/></linearGradient>
+  </defs>
+</svg>
+
+<header class="top">
+  <div class="wrap">
+    <div>
+      <p class="date" id="date">&nbsp;</p>
+      <h1 id="greet">おはようございます</h1>
+    </div>
+    <div class="region">
+      <label for="region">地域</label>
+      <select id="region"></select>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+  <section class="weather card" aria-labelledby="w-title">
+    <h2 id="w-title" class="sect-h" style="padding-bottom:0;background:var(--sky);margin:0;padding:16px 20px 0">今日の天気</h2>
+    <div id="w-body"><div class="now"><p>読み込み中…</p></div></div>
+  </section>
+
+  <section class="news" aria-labelledby="n-title">
+    <div class="news-h">
+      <h2 id="n-title">今日のニュース</h2>
+      <div class="tabs" role="tablist" id="tabs"></div>
+    </div>
+    <div class="list" id="list" role="tabpanel"></div>
+    <p class="note" id="note">いまはサンプルデータを表示しています。ニュースの企業名・人物・数値はすべて架空です。</p>
+  </section>
+</main>
+
+<footer class="wrap" id="updated"></footer>
+
+<dialog id="modal" aria-labelledby="m-title">
+  <div class="m-in">
+    <div class="meta"><span id="m-badge"></span><span id="m-time"></span></div>
+    <h2 id="m-title"></h2>
+    <p class="src" id="m-src"></p>
+    <div class="body" id="m-body"></div>
+  </div>
+  <div class="m-foot">
+    <div style="display:flex;gap:8px"><button id="m-prev" type="button">前へ</button><button id="m-next" type="button">次へ</button></div>
+    <button class="close" id="m-close" type="button">閉じる</button>
+  </div>
+</dialog>
+
+<script>
+{
+/* =====================================================================
+   1. 設定
+   ---------------------------------------------------------------------
+   data.json は GitHub Actions が30分ごとに作り直します
+   （scripts/update-data.mjs）。読み込めないときはサンプルを表示します。
+   ===================================================================== */
+const CONFIG = {
+  defaultRegion: 'fukuoka',
+  dataUrl: 'data.json',      // 天気とニュースのデータ
+  staleHours: 3              // これより古いデータには注意書きを出す
+};
+
+const REGIONS = [
+  { id: 'fukuoka', name: '福岡市' },
+  { id: 'tokyo',   name: '東京23区' },
+  { id: 'osaka',   name: '大阪市' },
+  { id: 'nagoya',  name: '名古屋市' },
+  { id: 'sendai',  name: '仙台市' },
+  { id: 'sapporo', name: '札幌市' },
+  { id: 'naha',    name: '那覇市' }
+];
+
+const CATEGORIES = [
+  { id: 'all',  label: 'すべて' },
+  { id: 'tech', label: 'テック・IT' },
+  { id: 'biz',  label: 'ビジネス' },
+  { id: 'ent',  label: 'エンタメ・スポーツ' }
+];
+
+/* =====================================================================
+   2. データ層（画面はこの2つだけを呼びます）
+   ---------------------------------------------------------------------
+   WeatherService.getToday(region) が返す形:
+     { condition, text, high, low, pop, current: { temp, condition },
+       hourly: [{ hour, condition, temp, pop }], jmaReportAt }
+   NewsService.list() が返す形:
+     [{ id, category, title, summary, source, url, publishedAt: Date }]
+   ===================================================================== */
+let dataPromise = null;
+const loadData = () => dataPromise ??= fetch(CONFIG.dataUrl + '?t=' + Date.now(), { cache: 'no-store' })
+  .then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+  .catch(e => { console.warn('data.json を読み込めないためサンプルを表示します', e); return null; });
+
+const state = { live: false, generatedAt: null, credits: null };
+
+const WeatherService = {
+  async getToday(region) {
+    const d = await loadData();
+    const w = d?.weather?.[region.id];
+    if (w) { state.live = true; return w; }
+    notice.weather = true;
+    return mockWeather(region);
+  }
+};
+
+const NewsService = {
+  async list() {
+    const d = await loadData();
+    if (d?.news?.length) {
+      state.live = true;
+      return d.news.map(n => ({ ...n, publishedAt: n.publishedAt ? new Date(n.publishedAt) : null }));
+    }
+    notice.news = true;
+    return mockNews();
+  }
+};
+const notice = { weather: false, news: false };
+
+/* ---------- サンプルデータ：天気 ---------- */
+const MOCK_WEATHER = {  // サンプル（データを読み込めないときだけ使う）
+  // 時間帯: 天気,気温,降水確率 を 6/9/12/15/18/21時 の順に
+  fukuoka: { c: 'partly', hi: 12, lo: 4,  h: 'sun,4,0|sun,7,0|partly,11,10|cloud,12,20|rain,9,60|rain,7,60' },
+  tokyo:   { c: 'sun',    hi: 13, lo: 3,  h: 'sun,3,0|sun,7,0|sun,12,0|sun,13,0|partly,9,10|sun,6,0' },
+  osaka:   { c: 'cloud',  hi: 11, lo: 5,  h: 'cloud,5,20|cloud,7,20|cloud,10,30|cloud,11,30|cloud,8,20|cloud,6,20' },
+  nagoya:  { c: 'partly', hi: 10, lo: 2,  h: 'sun,2,0|partly,5,10|partly,9,10|cloud,10,20|cloud,7,20|sun,4,10' },
+  sendai:  { c: 'cloud',  hi: 7,  lo: 0,  h: 'cloud,0,10|cloud,3,20|cloud,6,30|partly,7,20|cloud,4,30|cloud,2,30' },
+  sapporo: { c: 'snow',   hi: -1, lo: -6, h: 'snow,-6,60|snow,-4,70|snow,-2,70|cloud,-1,50|snow,-3,60|snow,-5,50' },
+  naha:    { c: 'partly', hi: 21, lo: 16, h: 'cloud,16,20|partly,18,20|sun,21,10|partly,21,10|cloud,19,20|cloud,17,20' }
+};
+function mockWeather(region) {
+  const m = MOCK_WEATHER[region.id];
+  const hourly = m.h.split('|').map((s, i) => {
+    const [condition, t, p] = s.split(',');
+    return { hour: 6 + i * 3, condition, temp: +t, pop: +p };
+  });
+  return { condition: m.c, high: m.hi, low: m.lo, pop: Math.max(...hourly.map(x => x.pop)), hourly };
+}
+
+/* ---------- サンプルデータ：ニュース（すべて架空） ---------- */
+const MOCK_NEWS = [
+  ['tech', '05:42', 'ソラノ電機、10分の充電で2日使えるスマホ用電池を発表',
+   'ソラノ電機は、10分の充電で約2日間使えるスマートフォン向けの新型電池を発表した。来年夏以降の新機種から搭載し、寒い屋外でも電池の減りが少ないことを特長に挙げている。',
+   ['ソラノ電機は12日、10分の充電で約2日間使えるスマートフォン向けの新型電池を発表した。電極に新素材を使い、同じ大きさの従来品より容量を約3割増やした。',
+    '同社によると、氷点下の屋外でも電池の減りが少なく、冬の通勤や登山で使う人に向くという。まず来年夏以降に発売する自社の新機種に載せ、他社への供給も検討する。',
+    '担当者は「朝の短い充電だけで週末まで持つ体験を当たり前にしたい」と話している。']],
+  ['tech', '05:15', '福岡発のハカタロボティクス、配膳ロボを全国300店へ',
+   '福岡市の新興企業ハカタロボティクスは、飲食店向けの配膳ロボットを来春までに全国約300店に導入すると発表した。人手不足に悩む店舗の昼どきの負担を減らす狙い。',
+   ['福岡市の新興企業ハカタロボティクスは、飲食店向けの配膳ロボットを来春までに全国約300店へ広げると発表した。現在は九州を中心に約80店で使われている。',
+    'ロボットは店内の地図を自分で覚え、料理を席まで運ぶ。店員は会計や接客に時間を回せるようになり、導入店では昼どきの待ち時間が平均で約2割短くなったという。',
+    '同社は月額制で貸し出す仕組みを取り、小さな店でも始めやすくしている。']],
+  ['tech', '04:50', 'ミナト通信、地下鉄全線のWi-Fi高速化を来春までに完了へ',
+   'ミナト通信は、主要都市の地下鉄全線で駅と車内のWi-Fiを高速化する工事を来春までに終えると明らかにした。通勤時間帯の動画視聴やオンライン会議でも途切れにくくなる。',
+   ['ミナト通信は、主要都市の地下鉄全線で駅と車内のWi-Fiを高速化する工事を、来年3月までに終える見通しを明らかにした。',
+    '新しい設備では、通勤ラッシュで利用者が集中しても速度が落ちにくい。動画の視聴や、移動中のオンライン会議も途切れにくくなるという。',
+    '利用は無料で、事前の登録も不要とする予定だ。']],
+  ['biz', '05:55', 'ハレマート、朝6時台限定のモーニングセットを全国展開',
+   'コンビニのハレマートは、朝6時から7時までに限ったおにぎりと温かいスープのセットを全国の店舗で売り出す。出勤前の短い時間でも温かい朝食をとれるようにする。',
+   ['コンビニチェーンのハレマートは、朝6時から7時の1時間だけ買えるモーニングセットを、来週から全国の店舗で売り出す。おにぎり1個と温かいスープの組み合わせで、価格は税込み350円。',
+    '試験販売した九州の店舗では、早朝の来店客が約15%増えたという。同社は「忙しい朝でも温かいものを口にしてほしい」としている。',
+    '季節ごとにスープの種類を入れ替える予定だ。']],
+  ['biz', '05:20', 'あおば銀行、スマホだけで完結する住宅ローン審査を開始',
+   'あおば銀行は、書類の郵送や来店をせずにスマートフォンだけで住宅ローンの審査を受けられるサービスを始めた。最短で翌営業日に結果が届くという。',
+   ['あおば銀行は、スマートフォンだけで住宅ローンの申し込みから審査まで終えられるサービスを始めた。本人確認や収入の書類は、アプリで写真を撮って送る。',
+    'これまでは店頭での相談と書類の郵送が必要で、結果が出るまで1週間ほどかかっていた。新しい仕組みでは最短で翌営業日に審査結果が届く。',
+    '同行は、平日の日中に時間を取りにくい共働きの世帯などの利用を見込んでいる。']],
+  ['biz', '04:30', '九州の冬の観光客、過去最多のペース サンプル調査',
+   '九州各地のホテルや旅館の予約をまとめたサンプル調査で、12月から2月の予約数が前年より約1割多く、過去最多のペースで推移していることがわかった。温泉地の人気が高い。',
+   ['九州各地のホテルや旅館の予約をまとめたサンプル調査によると、12月から2月にかけての予約数が前年の同じ時期より約1割多く、過去最多のペースとなっている。',
+    '特に温泉地の人気が高く、週末はすでに満室に近い宿も多い。年末年始を避けて1月に旅行する人が増えているのも特徴だという。',
+    '地元の観光団体は、平日の割引プランを増やして混雑を分散させたい考えだ。']],
+  ['ent', '06:00', '福岡サンシャインズ、来季の新監督に元主将の森田氏',
+   'プロ野球の福岡サンシャインズは、来季の監督に元主将でチームの顔だった森田大輔氏が就任すると発表した。若手の育成と走塁の強化を掲げている。',
+   ['プロ野球の福岡サンシャインズは、来季の監督に元主将の森田大輔氏が就任すると発表した。森田氏は現役時代に盗塁王を2度獲得し、引退後は二軍コーチを務めていた。',
+    '就任会見で森田氏は「若い選手が思い切って走れるチームにしたい」と話し、走塁の強化と若手の起用を方針に挙げた。',
+    '春のキャンプは2月1日に始まる予定だ。']],
+  ['ent', '05:35', '劇場版「そらいろ便り」、公開3日で観客50万人を突破',
+   'アニメ映画「劇場版 そらいろ便り」が、公開から3日間で観客動員50万人を超えた。郵便配達の少女が空の町を旅する物語で、家族連れを中心に人気を集めている。',
+   ['アニメ映画「劇場版 そらいろ便り」が、公開から3日間で観客動員50万人を突破したと配給会社が発表した。',
+    '空に浮かぶ町で郵便を届ける少女の成長を描いた作品で、テレビシリーズのファンに加え、冬休みを前に家族連れの来場が目立つという。',
+    '来週からは、入場者に描き下ろしのポストカードを配る企画も始まる。']],
+  ['ent', '04:45', '市民マラソン「博多ベイラン」、来年2月大会のエントリーは今夜締め切り',
+   '来年2月に開かれる市民マラソン「博多ベイラン」の参加申し込みが今夜23時59分で締め切られる。今回から5キロの親子部門が新しく加わった。',
+   ['来年2月に開かれる市民マラソン「博多ベイラン」の参加申し込みが、今夜23時59分で締め切られる。フルマラソンと10キロの部に加え、今回から5キロの親子部門が新設された。',
+    'コースは海沿いを走る平たんな道が中心で、初めての人でも走りやすいという。',
+    '大会事務局は、当日のボランティアも募集している。']],
+  ['tech', '04:10', '降水を1時間ごとに予測するアプリ機能、精度が向上 研究チーム発表',
+   '気象データを分析する研究チームは、1時間ごとの降水予測の精度を高める新しい手法を発表した。天気アプリに組み込めば、急な雨の予報が外れにくくなるという。',
+   ['気象データを分析する大学の研究チームは、1時間ごとの降水予測の精度を高める新しい手法を発表した。雲の動きを過去の大量の観測データと照らし合わせて予測する。',
+    'チームによると、短時間の強い雨を前もって当てられる割合が従来より約2割高まった。天気アプリに組み込めば、通勤や通学の前に傘が要るかどうかを判断しやすくなる。',
+    '来年から複数の気象サービス会社と共同で試験運用を始める予定だ。']]
+];
+function mockNews() {
+  const today = new Date();
+  return MOCK_NEWS.map(([category, hm, title, summary, body], i) => {
+    const [h, m] = hm.split(':').map(Number);
+    const d = new Date(today); d.setHours(h, m, 0, 0);
+    return { id: 'n' + i, category, title, summary, body, source: 'サンプル通信', publishedAt: d };
+  }).sort((a, b) => b.publishedAt - a.publishedAt);
+}
+
+/* =====================================================================
+   3. 表示（ここから下は画面の描画）
+   ===================================================================== */
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+const COND = { sun: '晴れ', partly: '晴れ時々くもり', cloud: 'くもり', rain: '雨', snow: '雪' };
+const store = {
+  get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
+  set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+};
+const num = v => v == null || isNaN(v) ? '–' : v;
+const hhmm = d => d ? `${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')}` : '';
+
+/* 天気アイコン（SVG） */
+function icon(c, cls) {
+  c = COND[c] ? c : 'cloud';
+  const sun = (x, y, r) => `<g>${[0,45,90,135,180,225,270,315].map(a => `<line x1="${x}" y1="${y - r - 6}" x2="${x}" y2="${y - r - 13}" stroke="#ffbe55" stroke-width="5" stroke-linecap="round" transform="rotate(${a} ${x} ${y})"/>`).join('')}<circle cx="${x}" cy="${y}" r="${r}" fill="url(#gSun)"/></g>`;
+  const cloud = (dx, dy, f) => `<g transform="translate(${dx} ${dy})"><ellipse cx="50" cy="84" rx="34" ry="4" fill="#000" opacity=".06"/><path d="M26 78a16 16 0 0 1 2-32 22 22 0 0 1 41-6 17 17 0 0 1 9 38z" fill="url(#${f})"/><path d="M30 50a22 22 0 0 1 38-9" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".9"/></g>`;
+  let s = '';
+  if (c === 'sun') s = sun(50, 50, 24);
+  else if (c === 'partly') s = sun(36, 36, 18) + cloud(8, 4, 'gCloud');
+  else if (c === 'cloud') s = cloud(0, -4, 'gGrey');
+  else if (c === 'rain') s = cloud(0, -12, 'gGrey') + [28, 46, 64].map((x, i) => `<path d="M${x} ${74 + (i % 2) * 6}q-4 8 0 11q4-3 0-11z" fill="#7fb0f0"/>`).join('');
+  else s = cloud(0, -12, 'gGrey') + [26, 44, 62, 35, 53].map((x, i) => `<circle cx="${x}" cy="${i < 3 ? 78 : 90}" r="4" fill="#fff" stroke="#a9c7ee" stroke-width="2"/>`).join('');
+  return `<svg class="${cls || ''}" viewBox="0 0 100 100" role="img" aria-label="${COND[c]}">${s}</svg>`;
+}
+
+/* 服装・持ち物のひとことアドバイス（天気データから作る） */
+function advice(w) {
+  const items = [];
+  let wear;
+  if (w.low <= 0) { wear = '厚手のコートに手袋やマフラーがあると安心です'; items.push('厚手のコート', '手袋', 'マフラー'); }
+  else if (w.high <= 10) { wear = 'しっかりしたコートが必要な寒さです'; items.push('コート'); }
+  else if (w.high <= 16) { wear = 'コートか厚手のジャケットがちょうどいい気温です'; items.push('コート'); }
+  else if (w.high <= 22) { wear = '薄手の上着かカーディガンで過ごせます'; items.push('カーディガン'); }
+  else { wear = '半袖で過ごせる暖かさです'; items.push('半袖'); }
+  const wet = w.hourly.find(x => (x.pop ?? 0) >= 50);
+  const snowy = w.condition === 'snow' || w.hourly.some(x => x.condition === 'snow');
+  let rain = '';
+  if (w.pop >= 50) {
+    const when = wet ? (wet.hour >= 18 ? '夕方から' : wet.hour >= 12 ? '午後から' : '朝から') : '';
+    if (snowy) { rain = `${when}雪の予報。滑りにくい靴で出かけましょう。`; items.push('滑りにくい靴', '傘'); }
+    else { rain = `${when}雨の予報。長傘を持って出かけましょう。`; items.push('長傘'); }
+  } else if (w.pop >= 30) { rain = 'にわか雨に備えて折りたたみ傘があると安心です。'; items.push('折りたたみ傘'); }
+  if (w.high - w.low >= 8 && w.low > 0) items.push('脱ぎ着しやすい重ね着');
+  return { text: rain ? `${rain}${wear}。` : `${wear}。${w.high - w.low >= 8 ? '朝晩は冷えるので重ね着がおすすめです。' : ''}`, items };
+}
+
+function renderWeather(region, w) {
+  const h = new Date().getHours();
+  let slot = w.hourly[0];
+  for (const x of w.hourly) if (x.hour <= h) slot = x;
+  const cur = w.current ?? slot;
+  const a = advice(w);
+  const rep = w.jmaReportAt ? new Date(w.jmaReportAt) : null;
+  $('w-body').innerHTML = `
+    ${notice.weather ? '<p class="err">最新の天気データを読み込めないため、サンプルを表示しています。</p>' : ''}
+    <div class="now">
+      ${icon(cur.condition || w.condition, 'big')}
+      <div>
+        <div class="temp">${num(cur.temp)}<small>°C</small></div>
+        <p class="cond">${esc(region.name)}・${esc(w.text || COND[w.condition] || '')}</p>
+        ${rep ? `<p class="by">気象庁 ${rep.getDate()}日${rep.getHours()}時発表</p>` : ''}
+      </div>
+      <div class="stats">
+        <div class="stat hi"><span>最高</span><b>${num(w.high)}°</b></div>
+        <div class="stat lo"><span>最低</span><b>${num(w.low)}°</b></div>
+        <div class="stat pop"><span>降水確率</span><b>${num(w.pop)}%</b></div>
+      </div>
+    </div>
+    <div class="sect-h"><h3>時間ごとの天気</h3><span>気温・降水確率</span></div>
+    <div class="hours" id="hours">
+      ${w.hourly.map(x => `<div class="hr${x === slot ? ' on' : ''}"><p>${x.hour}時</p>${icon(x.condition || w.condition)}<b>${num(x.temp)}°</b><i>${num(x.pop)}%</i></div>`).join('')}
+    </div>
+    <div class="tip"><p>${esc(a.text)}</p><ul>${a.items.map(i => `<li>${esc(i)}</li>`).join('')}</ul></div>`;
+}
+
+/* ニュース */
+let news = [], cat = store.get('mn-cat') || 'all', shown = [], idx = 0;
+const catLabel = id => (CATEGORIES.find(c => c.id === id) || CATEGORIES[0]).label;
+const safeCat = id => ['tech', 'biz', 'ent'].includes(id) ? id : 'biz';
+const newsTime = d => {
+  if (!d || isNaN(d)) return '';
+  const today = new Date();
+  return d.toDateString() === today.toDateString() ? hhmm(d) : `${d.getMonth() + 1}/${d.getDate()} ${hhmm(d)}`;
+};
+
+function renderTabs() {
+  $('tabs').innerHTML = CATEGORIES.map(c => `<button type="button" role="tab" id="tab-${c.id}" data-cat="${c.id}" aria-selected="${c.id === cat}">${c.label}</button>`).join('');
+}
+function renderNews() {
+  shown = cat === 'all' ? news : news.filter(n => n.category === cat);
+  $('list').innerHTML = (notice.news ? '<p class="err">最新のニュースを読み込めないため、サンプルを表示しています。</p>' : '') +
+    (shown.length ? '' : '<p class="note">このカテゴリのニュースはいまありません。</p>') +
+    shown.map((n, i) => `
+    <button type="button" class="item card" data-i="${i}">
+      <span class="meta"><span class="badge b-${safeCat(n.category)}">${catLabel(n.category)}</span><time>${esc(newsTime(n.publishedAt))}</time></span>
+      <h4>${esc(n.title)}</h4>
+      ${n.summary ? `<p>${esc(n.summary)}</p>` : ''}
+      <span class="from">${esc(n.source)}</span>
+    </button>`).join('');
+}
+function openNews(i) {
+  idx = i;
+  const n = shown[i];
+  $('m-badge').innerHTML = `<span class="badge b-${safeCat(n.category)}">${catLabel(n.category)}</span>`;
+  $('m-time').textContent = n.publishedAt ? `${newsTime(n.publishedAt)} 公開` : '';
+  $('m-title').textContent = n.title;
+  $('m-src').textContent = n.source;
+  const body = $('m-body');
+  body.innerHTML = '';
+  for (const p of (n.body || [n.summary || '要約はありません。元の記事でお読みください。'])) {
+    const el = document.createElement('p'); el.textContent = p; body.appendChild(el);
+  }
+  if (/^https:\/\//.test(n.url || '')) {
+    const a = document.createElement('a');
+    a.href = n.url; a.target = '_blank'; a.rel = 'noopener'; a.className = 'go';
+    a.textContent = `${n.source}で全文を読む`;
+    body.appendChild(a);
+  }
+  $('m-prev').disabled = i === 0;
+  $('m-next').disabled = i === shown.length - 1;
+  const m = $('modal');
+  if (!m.open) m.showModal();
+  m.querySelector('.m-in').scrollTop = 0;
+}
+
+/* ヘッダー */
+function renderHeader() {
+  const d = new Date(), h = d.getHours();
+  const wd = '日月火水木金土'[d.getDay()];
+  $('date').innerHTML = `<b>${d.getMonth() + 1}月${d.getDate()}日（${wd}）</b>　${d.getFullYear()}年`;
+  $('greet').textContent = h >= 4 && h < 11 ? 'おはようございます' : h >= 11 && h < 17 ? 'こんにちは' : 'こんばんは';
+}
+
+/* 地域 */
+let region = REGIONS.find(r => r.id === store.get('mn-region')) || REGIONS.find(r => r.id === CONFIG.defaultRegion);
+$('region').innerHTML = REGIONS.map(r => `<option value="${r.id}"${r === region ? ' selected' : ''}>${r.name}</option>`).join('');
+
+async function loadWeather() {
+  renderWeather(region, await WeatherService.getToday(region));
+  const on = document.querySelector('.hr.on');
+  if (on) $('hours').scrollLeft = Math.max(0, on.offsetLeft - 20);
+}
+
+function renderFooter(d) {
+  const f = $('updated');
+  f.innerHTML = '';
+  const line = t => { const p = document.createElement('p'); p.textContent = t; f.appendChild(p); };
+  if (d?.generatedAt) {
+    const g = new Date(d.generatedAt);
+    const old = (Date.now() - g) / 3600e3 > CONFIG.staleHours;
+    line(`データ更新 ${g.getMonth() + 1}/${g.getDate()} ${hhmm(g)}${old ? '（少し古いデータです）' : ''}`);
+  }
+  if (d?.credits) { line(d.credits.weather); line(d.credits.news); }
+  else line('天気とニュースは動作確認用のサンプルデータです。ニュースの企業名・人物・数値はすべて架空です。');
+}
+
+/* イベント */
+$('region').addEventListener('change', e => {
+  region = REGIONS.find(r => r.id === e.target.value);
+  store.set('mn-region', region.id);
+  loadWeather();
+});
+$('tabs').addEventListener('click', e => {
+  const b = e.target.closest('button[data-cat]');
+  if (!b) return;
+  cat = b.dataset.cat; store.set('mn-cat', cat);
+  renderTabs(); renderNews();
+});
+$('tabs').addEventListener('keydown', e => {
+  if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+  const i = CATEGORIES.findIndex(c => c.id === cat);
+  const n = CATEGORIES[(i + (e.key === 'ArrowRight' ? 1 : CATEGORIES.length - 1)) % CATEGORIES.length];
+  cat = n.id; store.set('mn-cat', cat); renderTabs(); renderNews();
+  $('tab-' + cat).focus();
+});
+$('list').addEventListener('click', e => {
+  const b = e.target.closest('.item');
+  if (b) openNews(+b.dataset.i);
+});
+$('m-close').addEventListener('click', () => $('modal').close());
+$('m-prev').addEventListener('click', () => idx > 0 && openNews(idx - 1));
+$('m-next').addEventListener('click', () => idx < shown.length - 1 && openNews(idx + 1));
+$('modal').addEventListener('click', e => { if (e.target === $('modal')) $('modal').close(); });
+$('modal').addEventListener('keydown', e => {
+  if (e.key === 'ArrowRight' && idx < shown.length - 1) openNews(idx + 1);
+  if (e.key === 'ArrowLeft' && idx > 0) openNews(idx - 1);
+});
+
+/* 起動 */
+async function start() {
+  renderHeader();
+  renderTabs();
+  if (!CATEGORIES.some(c => c.id === cat)) cat = 'all';
+  loadWeather();
+  news = await NewsService.list();
+  renderNews();
+  const d = await loadData();
+  $('note').hidden = !!d;
+  renderFooter(d);
+}
+start();
+setInterval(renderHeader, 60000);
+// 朝に開きっぱなしでも新しい情報になるよう、30分ごとに読み直す
+setInterval(() => { dataPromise = null; notice.weather = notice.news = false; start(); }, 30 * 60000);
+}
+</script>
+</body>
+</html>
