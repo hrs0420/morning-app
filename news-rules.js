@@ -16,6 +16,8 @@ export const FEEDS = [
 
 // タブごとに表示する件数
 export const LIMITS = { tech: 10, biz: 6, ent: 8, sports: 5 };
+// これより古い記事は出しません（時間）
+export const MAX_AGE_HOURS = 72;
 // テックで同じ分野ばかりにならないよう、1分野あたりの上限（足りないときは超えて埋めます）
 export const PER_INTEREST = 3;
 

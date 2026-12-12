@@ -366,7 +366,6 @@ function renderWeather(region, w) {
   for (const x of w.hourly) if (x.hour <= h) slot = x;
   const cur = w.current ?? slot;
   const a = advice(w);
-  const rep = w.jmaReportAt ? new Date(w.jmaReportAt) : null;
   const tag = from => from === 'observed' ? '観測' : from === 'forecast' ? '予報' : '';
   const saved = w.via === 'saved' && w.savedAt ? new Date(w.savedAt) : null;
   $('w-body').innerHTML = `
@@ -378,7 +377,7 @@ function renderWeather(region, w) {
         <div class="temp">${t1(cur.temp)}<small>°C</small></div>
         ${cur.observed ? `<p class="by obs">いまの気温：${esc(w.station || '')}の観測 ${jstHm(cur.observedAt)}</p>` : w.via ? '<p class="by">いまの気温：予報値（観測を取得できませんでした）</p>' : ''}
         <p class="cond">${esc(region.name)}・${esc(w.text || COND[w.condition] || '')}</p>
-        ${rep ? `<p class="by">天気・降水確率：気象庁 ${rep.getDate()}日${rep.getHours()}時発表の予報</p>` : ''}
+        ${w.jmaReportAt ? `<p class="by">天気・降水確率：気象庁 ${+w.jmaReportAt.slice(8, 10)}日${+w.jmaReportAt.slice(11, 13)}時発表の予報</p>` : ''}
       </div>
       <div class="stats">
         <div class="stat hi"><span>最高${tag(w.highFrom) ? `<em>${tag(w.highFrom)}</em>` : ''}</span><b>${t1(w.high)}°</b></div>

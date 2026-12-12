@@ -15,7 +15,7 @@ const UA = { 'User-Agent': 'morning-app (GitHub Actions; personal use)' };
 import { REGIONS, getJmaWeather } from '../jma.js';
 export { REGIONS };
 
-import { FEEDS, LIMITS, PER_INTEREST, EXCLUDE, INTERESTS, CURIOUS, SPORTS_BRIGHT } from '../news-rules.js';
+import { FEEDS, LIMITS, MAX_AGE_HOURS, PER_INTEREST, EXCLUDE, INTERESTS, CURIOUS, SPORTS_BRIGHT } from '../news-rules.js';
 const PER_FEED = 20;
 
 /* ---------- 共通 ---------- */
@@ -71,9 +71,10 @@ export function scoreNews(n) {
   const bright = n.kind === 'sports' ? has(n, SPORTS_BRIGHT).length : 0;
   return { groups, score: groups.length * 3 + Math.min(2, has(n, CURIOUS).length) + bright * 2 };
 }
-export function selectNews(all) {
+export function selectNews(all, now = Date.now()) {
   const seen = new Set();
   const ok = all.filter(n => {
+    if (n.publishedAt && now - new Date(n.publishedAt) > MAX_AGE_HOURS * 3600e3) return false;
     const k = n.title.replace(/\s+/g, '');
     if (seen.has(n.url) || seen.has(k)) return false;
     seen.add(n.url); seen.add(k);
