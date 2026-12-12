@@ -5,8 +5,5 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - run: |
-          for c in 400010 130010 270000 230010 040010 016010 471010; do
-            echo "== $c"; curl -sS -o v.json -w '%{http_code}\n' -H 'Origin: https://hrs0420.github.io' -D h.txt "https://www.jma.go.jp/bosai/jmatile/data/wdist/VPFD/$c.json"; grep -i access-control h.txt | head -1
-            node -e 'try{const j=require("./v.json");console.log(JSON.stringify(j).slice(0,1800))}catch(e){console.log("not json", require("fs").readFileSync("v.json","utf8").slice(0,200))}'
-          done
-          curl -sS https://www.jma.go.jp/bosai/forecast/data/forecast/400000.json | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{const j=JSON.parse(s);const r=j[1];console.log(r.reportDatetime);r.timeSeries.forEach((ts,i)=>console.log(i,ts.timeDefines.join(" "),JSON.stringify(ts.areas)))})'
+          curl -sS -o v.json https://www.jma.go.jp/bosai/jmatile/data/wdist/VPFD/400010.json
+          node -e 'const j=require("./v.json");console.log(Object.keys(j));const p=j.pointTimeSeries;console.log(JSON.stringify({...p,timeDefines:p.timeDefines.map(t=>t.dateTime.slice(5,16))}))'
