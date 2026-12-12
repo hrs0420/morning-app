@@ -88,7 +88,7 @@ export function selectNews(all, now = Date.now()) {
   const count = {}, tech = [], later = [];
   for (const n of techAll) {
     if (tech.length >= LIMITS.tech) break;
-    if (n.groups.some(g => (count[g] || 0) >= PER_INTEREST)) { later.push(n); continue; }
+    if (n.score < 2 || n.groups.some(g => (count[g] || 0) >= PER_INTEREST)) { later.push(n); continue; }
     n.groups.forEach(g => count[g] = (count[g] || 0) + 1);
     tech.push(n);
   }
